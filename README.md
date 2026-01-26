@@ -1,7 +1,115 @@
-# Tauri + React + Typescript
+# Annotation App（Tauri + React + TypeScript）
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+ローカルフォルダ内の画像（jpg / jpeg / png）を、3分類（例：positive / negative / unknown）に振り分けるためのデスクトップアプリです。  
+Tauri（Rust）+ React（TypeScript）で実装しており、画像を **移動（move）** または **コピー（copy）** して整理できます。
 
-## Recommended IDE Setup
+- 対象：Windows（現状のビルド/動作想定）
+- 画像の一覧は出力フォルダ配下のDBに保存され、未分類（unlabeled）から順に処理します
+- 分類名・出力フォルダ名・Singleのキー割り当ては用途に応じて変更できます（初期値はナンバープレート向け）
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+---
+
+## できること
+
+- 入力フォルダ配下の画像をスキャンし、未分類リストを作成（DB登録）
+- Single モード：1枚ずつ確認して分類（キーボード操作対応）
+- Batch モード：複数選択してまとめて分類（行クリックで選択切替）
+- Undo（戻る）：直前の操作を1回取り消し  
+  - copy の場合：作成したコピーを削除  
+  - move の場合：元の場所へ戻す（重複時は連番で回避）
+
+---
+
+## 使い方
+
+### 1. Home で入力/出力フォルダを設定
+- **入力フォルダ（元データ）**：分類したい画像が入っているフォルダ
+- **出力フォルダ（分類結果 + DB）**：分類結果の保存先  
+  ここに分類用フォルダと、管理用データ（`.np_annotator`）が作成されます
+
+### 2. 動作モードを選ぶ（move / copy）
+- **move（移動）**：分類と同時に元画像を移動します（入力フォルダから出力フォルダへ）
+- **copy（コピー）**：元画像は残し、出力フォルダへコピーします
+
+### 3. 分類名（UI表示）と出力フォルダ名（実体）を設定
+- **分類ボタンの表示名（UI表示のみ）**：ボタンの文言（用途に合わせて変更可）
+- **出力フォルダ名（実際に作成されるフォルダ名）**：出力フォルダ直下に作成される3つのフォルダ名  
+  例：`positive / negative / unsure`  
+  ※3つは必ず別名にしてください
+
+### 4. 「準備（保存＋スキャン）」を押す
+入力フォルダを走査して、画像一覧をDBに登録します。  
+以後は Single / Batch でボタンを押すだけで分類できます。
+
+---
+
+## 画面別の操作
+
+### Single Mode（1枚ずつ分類）
+- 画像を確認し、3つの分類ボタンで振り分けます
+- ボタン位置は固定され、画像サイズが異なっても操作位置がずれにくいUIです
+- 直前の操作は「戻る」で取り消し可能です
+
+#### キー割り当て（カスタム可能）
+Home で **Single のキー割り当て** を変更できます。  
+作業中にキーだけ変えたい場合は **「キー確定（作業中反映）」** を押すと、Single/Batch に即時反映されます。
+
+- 例（初期値）
+  - plate: `1`
+  - not_plate: `2`
+  - unknown: `3`
+  - back: `Backspace`
+
+> Backspace はブラウザ挙動（戻る等）を抑制して「戻る」に割り当てています。
+
+---
+
+### Batch Mode（まとめて分類）
+- 一覧から複数枚を選んで一括で分類します
+- **行クリック**でチェックON/OFF（チェックボックスを狙う必要はありません）
+- 選択した枚数が上部に表示されます
+- 「Prev / Next」でページ移動できます
+
+---
+
+## 保存されるデータについて（重要）
+
+- 出力フォルダ配下に `.np_annotator` が作成され、内部にDBや設定が保存されます
+  - `index.sqlite`：画像一覧とステータス（unlabeled/plate/not_plate/unknown）
+  - `settings.json`：出力フォルダ名などの設定
+
+※ このため、**出力フォルダはプロジェクトフォルダとは別の場所**にする運用を推奨します。
+
+---
+
+## よくある注意点
+
+- 入力フォルダの中に出力フォルダを置くと、スキャン対象が混ざる可能性があります  
+  （対策は入っていますが、運用上は分けるのが安全です）
+- 出力フォルダ名に `\ / : * ? " < > |` は使えません（Windows制約）
+- 大量画像の場合、Batch のページサイズを増やすとUIが重くなることがあります
+
+---
+
+## 開発（Dev）/ ビルド（Build）
+
+### 開発起動
+```
+#bash
+pnpm install
+pnpm tauri dev
+```
+### ビルド
+```
+pnpm tauri build
+```
+
+## 技術スタック
+
+- Tauri（Rust）
+
+- React + TypeScript
+
+- Vite
+
+- SQLite（rusqlite）
