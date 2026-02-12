@@ -60,6 +60,14 @@ export default function Batch() {
     });
   };
 
+  const selectAll = () => {
+    setSelected(new Set(items.map((it) => it.id)));
+  };
+
+  const clearSelection = () => {
+    setSelected(new Set());
+  };
+
   const labelOf = (t: Target) =>
     t === "plate" ? labels.plate : t === "not_plate" ? labels.not_plate : labels.unknown;
 
@@ -150,6 +158,13 @@ export default function Batch() {
       </div>
 
       <div style={{ ...card, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button style={btn} onClick={selectAll} disabled={items.length === 0 || busy}>
+          全選択
+        </button>
+        <button style={btn} onClick={clearSelection} disabled={selected.size === 0 || busy}>
+          選択解除
+        </button>
+        <div style={{ width: 1, height: 24, background: "#ddd", margin: "0 4px" }} />
         <button style={btn} onClick={() => bulkMove("plate")} disabled={selected.size === 0 || busy}>
           {labels.plate}
         </button>
