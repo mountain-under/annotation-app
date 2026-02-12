@@ -60,6 +60,15 @@ export default function Batch() {
     });
   };
 
+  const toggleSelectAllOnPage = () => {
+    if (busy) return;
+    setSelected((prev) => {
+      const allSelected = items.length > 0 && items.every((it) => prev.has(it.id));
+      if (allSelected) return new Set();
+      return new Set(items.map((it) => it.id));
+    });
+  };
+
   const labelOf = (t: Target) =>
     t === "plate" ? labels.plate : t === "not_plate" ? labels.not_plate : labels.unknown;
 
@@ -136,6 +145,8 @@ export default function Batch() {
     opacity: busy ? 0.7 : 1,
   };
 
+  const allOnPageSelected = items.length > 0 && items.every((it) => selected.has(it.id));
+
   return (
     <div style={{ padding: 16, maxWidth: 980, margin: "0 auto" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
@@ -150,6 +161,9 @@ export default function Batch() {
       </div>
 
       <div style={{ ...card, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button style={btn} onClick={toggleSelectAllOnPage} disabled={items.length === 0 || busy}>
+          {allOnPageSelected ? "このページを全選択解除" : "このページを全選択"}
+        </button>
         <button style={btn} onClick={() => bulkMove("plate")} disabled={selected.size === 0 || busy}>
           {labels.plate}
         </button>
