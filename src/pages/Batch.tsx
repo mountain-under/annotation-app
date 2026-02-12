@@ -92,17 +92,22 @@ export default function Batch() {
     setBusy(true);
     setMsg("処理中...");
     try {
+      const movedIds = new Set(selected);
+      const movedCount = movedIds.size;
       await invoke<number>("move_items", {
         args: {
           inputDir,
           outputDir,
-          itemIds: Array.from(selected),
+          itemIds: Array.from(movedIds),
           target,
           mode,
         },
       });
       setMsg("");
-      await load();
+      // Keep current page fixed and do not refill from the next pagination page.
+      setItems((prev) => prev.filter((it) => !movedIds.has(it.id)));
+      setTotal((prev) => Math.max(0, prev - movedCount));
+      setSelected(new Set());
     } catch (e) {
       setMsg(String(e));
     } finally {
@@ -157,7 +162,7 @@ export default function Batch() {
       </div>
 
       <div style={{ marginBottom: 10, color: "#555" }}>
-        Remaining (unlabeled): <b>{total}</b> / Selected: <b>{selected.size}</b>
+        Remaining (unlabeled): <b>{total}</b> / This page: <b>{items.length}</b> / Selected: <b>{selected.size}</b>
       </div>
 
       <div style={{ ...card, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
