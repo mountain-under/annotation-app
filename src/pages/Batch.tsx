@@ -15,7 +15,7 @@ export default function Batch() {
   const [mode, setMode] = useState(() => getMode());
 
   const [page, setPage] = useState(0);
-  const [pageSize] = useState(200);
+  const [pageSize, setPageSize] = useState(200);
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState(0);
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -38,9 +38,8 @@ export default function Batch() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
+  }, [page, pageSize]);
 
-  // Home の「設定確定」イベントで反映
   useEffect(() => {
     const onUpd = () => {
       setLabels(getLabels());
@@ -150,7 +149,39 @@ export default function Batch() {
     opacity: busy ? 0.7 : 1,
   };
 
+  const selectBox: React.CSSProperties = {
+    padding: "10px 12px",
+    borderRadius: 10,
+    border: "1px solid #ddd",
+    background: "#fff",
+    cursor: busy ? "not-allowed" : "pointer",
+    opacity: busy ? 0.7 : 1,
+  };
+
+  const pageSizeOptions = [200, 300, 400, 500, 600, 700, 800, 900, 1000];
+  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
   const allOnPageSelected = items.length > 0 && items.every((it) => selected.has(it.id));
+
+  const paginationItems = useMemo<(number | string)[]>(() => {
+    if (lastPage <= 8) {
+      return Array.from({ length: lastPage + 1 }, (_, i) => i);
+    }
+
+    const pages: (number | string)[] = [0];
+    const start = Math.max(1, page - 1);
+    const end = Math.min(lastPage - 1, page + 1);
+
+    if (start > 1) pages.push("left-ellipsis");
+    for (let p = start; p <= end; p += 1) pages.push(p);
+    if (end < lastPage - 1) pages.push("right-ellipsis");
+    pages.push(lastPage);
+
+    return pages;
+  }, [lastPage, page]);
+
+  useEffect(() => {
+    if (page > lastPage) setPage(lastPage);
+  }, [lastPage, page]);
 
   return (
     <div style={{ padding: 16, maxWidth: 980, margin: "0 auto" }}>
@@ -163,6 +194,25 @@ export default function Batch() {
 
       <div style={{ marginBottom: 10, color: "#555" }}>
         Remaining (unlabeled): <b>{total}</b> / This page: <b>{items.length}</b> / Selected: <b>{selected.size}</b>
+      </div>
+
+      <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ color: "#555", fontSize: 13 }}>1ページあたり</span>
+        <select
+          style={selectBox}
+          value={pageSize}
+          disabled={busy}
+          onChange={(e) => {
+            setPageSize(Number(e.target.value));
+            setPage(0);
+          }}
+        >
+          {pageSizeOptions.map((size) => (
+            <option key={size} value={size}>
+              {size}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div style={{ ...card, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -187,75 +237,91 @@ export default function Batch() {
 
       <div style={{ height: 12 }} />
 
-      <div style={{ ...card, height: 560, overflow: "auto", padding: 8 }}>
-        {items.map((it) => {
-          const absPath = `${inputDir}\\${it.rel_path.replaceAll("/", "\\")}`;
-          const src = convertFileSrc(absPath);
-          const checked = selected.has(it.id);
+      <div style={{ ...card, height: 560, overflow: "auto", padding: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 10 }}>
+          {items.map((it) => {
+            const absPath = `${inputDir}\\${it.rel_path.replaceAll("/", "\\")}`;
+            const src = convertFileSrc(absPath);
+            const checked = selected.has(it.id);
 
-          return (
-            <div
-              key={it.id}
-              onClick={() => !busy && toggle(it.id)} // 行クリックでON/OFF
-              style={{
-                display: "flex",
-                gap: 10,
-                padding: "8px 6px",
-                alignItems: "center",
-                borderBottom: "1px solid #eee",
-                cursor: busy ? "default" : "pointer",
-                background: checked ? "#f3f7ff" : "transparent",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={checked}
-                disabled={busy}
-                onClick={(e) => e.stopPropagation()} // 二重トグル防止
-                onChange={() => toggle(it.id)}
-              />
-
+            return (
               <div
+                key={it.id}
+                onClick={() => !busy && toggle(it.id)}
                 style={{
-                  width: 120,
-                  height: 80,
-                  flex: "0 0 auto",
-                  border: "1px solid #eee",
+                  cursor: busy ? "default" : "pointer",
+                  border: checked ? "1px solid #bcd3ff" : "1px solid #eee",
                   borderRadius: 10,
-                  background: "#fafafa",
-                  overflow: "hidden",
+                  background: checked ? "#f3f7ff" : "#fff",
+                  padding: 8,
+                  display: "flex",
+                  justifyContent: "center",
                 }}
               >
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src={src}
-                  alt={it.rel_path}
-                  style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
-                />
+                <div style={{ position: "relative", width: 120, height: 80 }}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={busy}
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={() => toggle(it.id)}
+                    style={{ position: "absolute", top: 4, left: 4, zIndex: 1 }}
+                  />
+                  <div
+                    style={{
+                      width: 120,
+                      height: 80,
+                      border: "1px solid #eee",
+                      borderRadius: 10,
+                      background: "#fafafa",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={src}
+                      alt={it.rel_path}
+                      style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+                    />
+                  </div>
+                </div>
               </div>
-
-              <div style={{ flex: 1, wordBreak: "break-all", color: "#333", fontSize: 13 }}>
-                {it.rel_path}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      <div style={{ ...card, marginTop: 12, display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ ...card, marginTop: 12, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button style={btn} onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0 || busy}>
           Prev
         </button>
-        <button
-          style={btn}
-          onClick={() => setPage((p) => p + 1)}
-          disabled={(page + 1) * pageSize >= total || busy}
-        >
+        {paginationItems.map((p, idx) =>
+          typeof p === "number" ? (
+            <button
+              key={p}
+              style={{
+                ...btn,
+                minWidth: 40,
+                background: p === page ? "#e9eefc" : btn.background,
+                border: p === page ? "1px solid #bcd3ff" : "1px solid #ddd",
+              }}
+              onClick={() => setPage(p)}
+              disabled={busy}
+            >
+              {p}
+            </button>
+          ) : (
+            <span key={`${p}-${idx}`} style={{ color: "#888", padding: "0 4px" }}>
+              ...
+            </span>
+          )
+        )}
+        <button style={btn} onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page >= lastPage || busy}>
           Next
         </button>
         <div style={{ color: "#555", fontSize: 13 }}>
-          page: <b>{page}</b>
+          page: <b>{page}</b> / <b>{lastPage}</b>
         </div>
       </div>
     </div>
